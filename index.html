@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>To-Do Liste</title>
+    <style>
+      :root {
+        --bg: #f4f6fb;
+        --panel: #ffffffcc;
+        --text: #0f172a;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --grad-warm: linear-gradient(135deg, #f97316, #fb7185);
+        --grad-warm-strong: linear-gradient(135deg, #fb923c, #f97316);
+        --grad-blue: linear-gradient(135deg, #93c5fd, #2563eb);
+        --grad-success: linear-gradient(135deg, #34d399, #10b981);
+        --grad-danger: linear-gradient(135deg, #fca5a5, #f87171);
+        --space: clamp(1rem, 2vw, 2.5rem);
+        --panel-radius: clamp(20px, 3vw, 32px);
+        --control-radius: clamp(12px, 2vw, 20px);
+        --control-pad-y: clamp(0.55rem, 1.5vw, 0.9rem);
+        --control-pad-x: clamp(0.9rem, 2vw, 1.4rem);
+        font-size: 16px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: radial-gradient(circle at top, #dbeafe, #e0e7ff, #f4f6fb);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: var(--space);
+      }
+
+      .board {
+        width: min(100%, 1200px);
+        aspect-ratio: 16 / 9;
+        display: flex;
+        flex-direction: column;
+        background: var(--panel);
+        border-radius: var(--panel-radius);
+        box-shadow: 0 25px 60px rgba(15, 23, 42, 0.2);
+        backdrop-filter: blur(16px);
+        padding: clamp(1.25rem, 3vw, 3rem);
+        gap: clamp(1rem, 2vw, 1.5rem);
+        width: 100%;
+      }
+
+      header {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+      }
+
+      header h1 {
+        margin: 0;
+        font-size: clamp(1.75rem, 4vw, 2.6rem);
+      }
+
+      header p {
+        margin: 0;
+        color: var(--muted);
+      }
+
+      .main-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.5rem;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.65);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(12px);
+        gap: 0.75rem;
+      }
+
+      .nav-brand {
+        font-weight: 700;
+        padding: var(--control-pad-y) calc(var(--control-pad-x) * 1.1);
+        border-radius: var(--control-radius);
+        background: var(--grad-warm);
+        color: #fff;
+      }
+
+      .nav-links {
+        display: flex;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .nav-links button {
+        border: none;
+        border-radius: 999px;
+        padding: var(--control-pad-y) var(--control-pad-x);
+        font-weight: 600;
+        background: var(--grad-blue);
+        color: #fff;
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        flex: 1 1 120px;
+        min-width: 120px;
+      }
+
+      .nav-links button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 20px rgba(37, 99, 235, 0.25);
+      }
+
+      .nav-links button.active {
+        background: var(--grad-success);
+        color: #064e3b;
+      }
+
+      .nav-cta {
+        border: none;
+        border-radius: var(--control-radius);
+        padding: var(--control-pad-y) var(--control-pad-x);
+        font-weight: 600;
+        background: var(--grad-warm-strong);
+        color: #fff;
+        cursor: pointer;
+        box-shadow: 0 12px 25px rgba(249, 115, 22, 0.35);
+        transition: transform 0.15s ease;
+      }
+
+      .nav-cta:hover {
+        transform: translateY(-1px);
+      }
+
+      .user-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        padding: 1rem;
+        border-radius: 20px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.8);
+        align-items: flex-end;
+      }
+
+      .user-select-group {
+        flex: 1;
+        min-width: 180px;
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+
+      .user-select-group label {
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+
+      #user-select {
+        padding: var(--control-pad-y) var(--control-pad-x);
+        border-radius: var(--control-radius);
+        border: 1px solid var(--border);
+        background: #fff;
+        font-size: 1rem;
+      }
+
+      .user-actions {
+        display: flex;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+      }
+
+      .user-actions input {
+        padding: var(--control-pad-y) var(--control-pad-x);
+        border-radius: var(--control-radius);
+        border: 1px solid var(--border);
+        min-width: min(240px, 100%);
+      }
+
+      .user-actions button {
+        border: none;
+        border-radius: var(--control-radius);
+        padding: var(--control-pad-y) var(--control-pad-x);
+        font-weight: 600;
+        cursor: pointer;
+        color: #fff;
+        background: var(--grad-warm-strong);
+        transition: transform 0.15s ease, box-shadow 0.15s ease,
+          filter 0.15s ease;
+      }
+
+      .user-actions button.secondary {
+        background: var(--grad-danger);
+      }
+
+      .user-actions button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+
+      .todo-input {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.75rem;
+        align-items: center;
+      }
+
+      .todo-input input {
+        width: 100%;
+        padding: calc(var(--control-pad-y) + 0.1rem) var(--control-pad-x);
+        border-radius: clamp(16px, 3vw, 20px);
+        border: 1px solid var(--border);
+        font-size: 1rem;
+        background: #fff;
+      }
+
+      .todo-input button {
+        padding: calc(var(--control-pad-y) + 0.15rem)
+          calc(var(--control-pad-x) * 1.2);
+        border: none;
+        border-radius: clamp(16px, 3vw, 20px);
+        background: var(--grad-warm);
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease,
+          filter 0.15s ease;
+      }
+
+      .todo-input button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 25px rgba(251, 113, 133, 0.45);
+        filter: brightness(1.05);
+      }
+
+      .list-wrapper {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        border-radius: 24px;
+        border: 1px solid var(--border);
+        padding: 1rem;
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .todo-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        overflow-y: auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .todo-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: clamp(0.5rem, 1.2vw, 1rem);
+        padding: clamp(0.75rem, 1.5vw, 1.1rem);
+        border-radius: clamp(14px, 2.5vw, 18px);
+        border: 1px solid var(--border);
+        background: #f8fafc;
+        transition: border 0.2s ease, background 0.2s ease;
+      }
+
+      .todo-item.completed {
+        background: #ecfdf5;
+        border-color: #bbf7d0;
+      }
+
+      .todo-item-content {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex: 1;
+        min-width: 0;
+      }
+
+      .todo-item-content span {
+        word-break: break-word;
+      }
+
+      .todo-item.completed span {
+        text-decoration: line-through;
+        color: var(--muted);
+      }
+
+      .todo-actions {
+        display: flex;
+        gap: 0.4rem;
+      }
+
+      .todo-actions button {
+        border: none;
+        border-radius: clamp(12px, 2vw, 14px);
+        padding: var(--control-pad-y) calc(var(--control-pad-x) * 0.9);
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: background 0.15s ease;
+      }
+
+      .todo-actions .complete-btn {
+        background: var(--grad-success);
+        color: #064e3b;
+      }
+
+      .todo-actions .delete-btn {
+        background: var(--grad-danger);
+        color: #7f1d1d;
+      }
+
+      .empty-state {
+        margin: auto;
+        text-align: center;
+        color: var(--muted);
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        border: 0;
+      }
+
+      footer {
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      @media (max-width: 900px) {
+        .main-nav,
+        .user-bar {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .nav-links {
+          width: 100%;
+        }
+
+        .user-actions {
+          flex-direction: column;
+        }
+
+        .todo-input {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 600px) {
+        body {
+          padding: calc(var(--space) * 0.6);
+          align-items: flex-start;
+        }
+
+        .board {
+          border-radius: clamp(18px, 6vw, 24px);
+          padding: clamp(1rem, 6vw, 1.5rem);
+        }
+
+        .nav-links button {
+          flex: 1 1 45%;
+        }
+
+        .list-wrapper {
+          padding: 0.75rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="board">
+      <header>
+        <h1>To-Do Liste</h1>
+        <p>Organisiere deine Aufgaben – schnell, modern, übersichtlich.</p>
+      </header>
+
+      <nav class="main-nav" aria-label="Hauptnavigation">
+        <div class="nav-brand">FocusFlow</div>
+        <ul class="nav-links">
+          <li><button class="active" type="button">Übersicht</button></li>
+          <li><button type="button">Aufgaben</button></li>
+          <li><button type="button">Statistiken</button></li>
+          <li><button type="button">Teams</button></li>
+        </ul>
+        <button class="nav-cta" type="button">Upgrade</button>
+      </nav>
+
+      <section class="user-bar" aria-label="Benutzerverwaltung">
+        <div class="user-select-group">
+          <label for="user-select">Aktiver Benutzer</label>
+          <select id="user-select"></select>
+        </div>
+        <div class="user-actions">
+          <label class="sr-only" for="user-name">Neuer Benutzer</label>
+          <input
+            id="user-name"
+            type="text"
+            placeholder="Neuer Benutzername"
+            autocomplete="off"
+          />
+          <button type="button" id="add-user-btn">Anlegen</button>
+          <button type="button" id="delete-user-btn" class="secondary">
+            Löschen
+          </button>
+        </div>
+      </section>
+
+      <form class="todo-input" id="todo-form">
+        <label class="sr-only" for="todo-text">Neue Aufgabe</label>
+        <input
+          id="todo-text"
+          type="text"
+          placeholder="Was steht an?"
+          autocomplete="off"
+          required
+        />
+        <button type="submit">Hinzufügen</button>
+      </form>
+
+      <section class="list-wrapper">
+        <ul class="todo-list" id="todo-list"></ul>
+        <div class="empty-state" id="empty-state">Noch keine Aufgaben.</div>
+      </section>
+
+      <footer>Stand: <span id="task-count">0</span> offene Aufgaben</footer>
+    </div>
+
+    <script>
+      /**
+       * Persistente Datenhaltung im localStorage
+       * ----------------------------------------
+       * Aufgaben werden als Array von Objekten ([{ id, text, done }]) gespeichert.
+       * Jede Änderung wird sofort synchronisiert.
+       */
+      const STORAGE_KEY = "todoListe.tasks";
+      const USERS_KEY = "todoListe.users";
+      const ACTIVE_USER_KEY = "todoListe.activeUser";
+
+      /**
+       * Utility: Bestehende Benutzerliste aus Storage lesen.
+       * @returns {string[]}
+       */
+      const loadUsers = () => {
+        try {
+          const raw = localStorage.getItem(USERS_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (err) {
+          console.error("Konnte Benutzer nicht laden:", err);
+          return [];
+        }
+      };
+
+      /**
+       * Benutzerliste speichern.
+       * @param {string[]} userList
+       */
+      const saveUsers = (userList) => {
+        localStorage.setItem(USERS_KEY, JSON.stringify(userList));
+      };
+
+      /**
+       * Nutzerbasis sicherstellen.
+       * @returns {string[]}
+       */
+      const initializeUsers = () => {
+        const existing = loadUsers();
+        if (existing.length) return existing;
+        const defaults = ["Gast"];
+        saveUsers(defaults);
+        return defaults;
+      };
+
+      /**
+       * Aktiven Nutzer aus Storage ableiten.
+       * @param {string[]} usersList
+       * @returns {string}
+       */
+      const loadActiveUser = (usersList) => {
+        const stored = localStorage.getItem(ACTIVE_USER_KEY);
+        if (stored && usersList.includes(stored)) {
+          return stored;
+        }
+        localStorage.setItem(ACTIVE_USER_KEY, usersList[0]);
+        return usersList[0];
+      };
+
+      /**
+       * Helper für Task-Key pro Benutzer.
+       * @param {string} user
+       * @returns {string}
+       */
+      const taskStorageKey = (user) => `${STORAGE_KEY}.${user}`;
+
+      /**
+       * Utility: Bestehende Aufgaben eines Nutzers laden.
+       * @param {string} user
+       * @returns {Array<{id:string, text:string, done:boolean}>}
+       */
+      const loadTasks = (user) => {
+        try {
+          const raw = localStorage.getItem(taskStorageKey(user));
+          return raw ? JSON.parse(raw) : [];
+        } catch (err) {
+          console.error("Konnte Aufgaben nicht laden:", err);
+          return [];
+        }
+      };
+
+      /**
+       * Utility: Aufgaben eines Nutzers speichern.
+       * @param {Array} tasksToPersist
+       * @param {string} user
+       */
+      const saveTasks = (tasksToPersist, user) => {
+        const targetUser = user ?? currentUser;
+        localStorage.setItem(
+          taskStorageKey(targetUser),
+          JSON.stringify(tasksToPersist)
+        );
+      };
+
+      /**
+       * DOM-Referenzen
+       */
+      const form = document.getElementById("todo-form");
+      const input = document.getElementById("todo-text");
+      const list = document.getElementById("todo-list");
+      const emptyState = document.getElementById("empty-state");
+      const taskCount = document.getElementById("task-count");
+      const userSelect = document.getElementById("user-select");
+      const userNameInput = document.getElementById("user-name");
+      const addUserBtn = document.getElementById("add-user-btn");
+      const deleteUserBtn = document.getElementById("delete-user-btn");
+
+      let users = initializeUsers();
+      let currentUser = loadActiveUser(users);
+      let tasks = loadTasks(currentUser);
+
+      /**
+       * Aufgabe als DOM-Element erzeugen.
+       * @param {{id:string, text:string, done:boolean}} task
+       * @returns {HTMLLIElement}
+       */
+      const renderTask = (task) => {
+        const item = document.createElement("li");
+        item.className = "todo-item";
+        if (task.done) item.classList.add("completed");
+        item.dataset.id = task.id;
+
+        const content = document.createElement("div");
+        content.className = "todo-item-content";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.done;
+        checkbox.setAttribute("aria-label", "Erledigt");
+
+        const textSpan = document.createElement("span");
+        textSpan.textContent = task.text;
+
+        content.append(checkbox, textSpan);
+
+        const actions = document.createElement("div");
+        actions.className = "todo-actions";
+
+        const doneButton = document.createElement("button");
+        doneButton.type = "button";
+        doneButton.className = "complete-btn";
+        doneButton.textContent = task.done ? "Rückgängig" : "Erledigt";
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "delete-btn";
+        deleteButton.textContent = "Löschen";
+
+        actions.append(doneButton, deleteButton);
+
+        item.append(content, actions);
+        return item;
+      };
+
+      /**
+       * Benutzerbereich visuell aktualisieren.
+       */
+      const updateUserInterface = () => {
+        userSelect.innerHTML = "";
+        users.forEach((name) => {
+          const option = document.createElement("option");
+          option.value = name;
+          option.textContent = name;
+          userSelect.appendChild(option);
+        });
+        userSelect.value = currentUser;
+        deleteUserBtn.disabled = users.length <= 1;
+      };
+
+      /**
+       * Gesamte Aufgabenliste neu aufbauen.
+       */
+      const renderList = () => {
+        const fragment = document.createDocumentFragment();
+        tasks.forEach((task) => fragment.appendChild(renderTask(task)));
+        list.replaceChildren(fragment);
+        const openTasks = tasks.filter((task) => !task.done).length;
+        taskCount.textContent = openTasks.toString();
+        emptyState.style.display = tasks.length ? "none" : "block";
+      };
+
+      /**
+       * Aktiven Benutzer wechseln.
+       * @param {string} name
+       */
+      const setCurrentUser = (name) => {
+        currentUser = name;
+        localStorage.setItem(ACTIVE_USER_KEY, name);
+        tasks = loadTasks(currentUser);
+        renderList();
+        updateUserInterface();
+      };
+
+      /**
+       * Neuen Benutzer aus Eingabe hinzufügen.
+       */
+      const createUserFromInput = () => {
+        const value = userNameInput.value.trim();
+        if (!value) return;
+        if (users.includes(value)) {
+          alert("Benutzername existiert bereits.");
+          return;
+        }
+        users = [...users, value];
+        saveUsers(users);
+        userNameInput.value = "";
+        setCurrentUser(value);
+      };
+
+      /**
+       * Aktiven Benutzer inklusive Aufgaben löschen.
+       */
+      const removeCurrentUser = () => {
+        if (users.length <= 1) return;
+        const userToRemove = currentUser;
+        const confirmed = confirm(
+          `Benutzer "${userToRemove}" und alle Aufgaben löschen?`
+        );
+        if (!confirmed) return;
+
+        const removalIndex = users.findIndex((name) => name === userToRemove);
+        users = users.filter((name) => name !== userToRemove);
+        if (!users.length) {
+          users = initializeUsers();
+        }
+        saveUsers(users);
+        localStorage.removeItem(taskStorageKey(userToRemove));
+
+        const fallbackIndex = Math.min(removalIndex, users.length - 1);
+        setCurrentUser(users[Math.max(0, fallbackIndex)]);
+      };
+
+      /**
+       * Neue Aufgabe hinzufügen.
+       */
+      const addTask = (text) => {
+        const newTask = {
+          id: crypto.randomUUID(),
+          text: text.trim(),
+          done: false,
+        };
+        tasks = [newTask, ...tasks];
+        saveTasks(tasks);
+        renderList();
+      };
+
+      /**
+       * Aufgabe löschen.
+       */
+      const deleteTask = (id) => {
+        tasks = tasks.filter((task) => task.id !== id);
+        saveTasks(tasks);
+        renderList();
+      };
+
+      /**
+       * Erledigt-Status umschalten.
+       */
+      const toggleTask = (id) => {
+        tasks = tasks.map((task) =>
+          task.id === id ? { ...task, done: !task.done } : task
+        );
+        saveTasks(tasks);
+        renderList();
+      };
+
+      /**
+       * Benutzerverwaltung: Auswahl wechseln.
+       */
+      userSelect.addEventListener("change", (event) => {
+        setCurrentUser(event.target.value);
+      });
+
+      /**
+       * Benutzerverwaltung: Anlegen per Button/Klick.
+       */
+      addUserBtn.addEventListener("click", createUserFromInput);
+      userNameInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          createUserFromInput();
+        }
+      });
+
+      deleteUserBtn.addEventListener("click", removeCurrentUser);
+
+      /**
+       * Formular-Submit-Handler für Hinzufügen-Button.
+       */
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const value = input.value.trim();
+        if (!value) return;
+        addTask(value);
+        form.reset();
+        input.focus();
+      });
+
+      /**
+       * Delegierte Events für Erledigt- und Löschen-Buttons.
+       */
+      list.addEventListener("click", (event) => {
+        const target = event.target;
+        const item = target.closest(".todo-item");
+        if (!item) return;
+        const id = item.dataset.id;
+
+        if (target.classList.contains("delete-btn")) {
+          deleteTask(id);
+        } else if (target.classList.contains("complete-btn")) {
+          toggleTask(id);
+        }
+      });
+
+      /**
+       * Checkbox-Status übernimmt ebenfalls Umschalten.
+       */
+      list.addEventListener("change", (event) => {
+        if (event.target.matches("input[type='checkbox']")) {
+          const item = event.target.closest(".todo-item");
+          toggleTask(item.dataset.id);
+        }
+      });
+
+      // Initiales Rendering
+      updateUserInterface();
+      renderList();
+    </script>
+  </body>
+</html>
+
